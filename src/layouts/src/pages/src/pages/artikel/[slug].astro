@@ -1,0 +1,65 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import fs from 'node:fs';
+import path from 'node:path';
+
+export function getStaticPaths() {
+  const articlesDir = path.resolve('./content/articles');
+  if (!fs.existsSync(articlesDir)) return [];
+  const files = fs.readdirSync(articlesDir).filter(f => f.endsWith('.md'));
+  return files.map(file => ({
+    params: { slug: file.replace(/\.md$/, '') },
+  }));
+}
+
+const { slug } = Astro.params;
+const articlesDir = path.resolve('./content/articles');
+const raw = fs.readFileSync(path.join(articlesDir, `${slug}.md`), 'utf-8');
+const [, frontmatterBlock, ...bodyParts] = raw.split('---');
+
+const meta: Record<string, string> = {};
+frontmatterBlock.trim().split('\n').forEach(line => {
+  const [key, ...val] = line.split(':');
+  meta[key.trim()] = val.join(':').trim().replace(/^"|"$/g, '');
+});
+
+const paragraphs = bodyParts.join('---').trim().split('\n\n');
+---
+
+<BaseLayout title={meta.title} description={meta.subtitle}>
+  <article class="mx-auto max-w-2xl">
+    <a href="/" class="font-mono text-xs text-neutral-400 hover:text-signal">← Zurück zum Maschinenraum</a>
+    
+    <div class="mt-8 mb-4 flex items-center gap-3 font-mono text-xs text-signal">
+      <span>{meta.category}</span>
+      <span class="text-neutral-600">•</span>
+      <span class="text-neutral-400">{meta.date}</span>
+      <span class="text-neutral-600">•</span>
+      <span class="text-neutral-400">{meta.readTime}</span>
+    </div>
+
+    <h1 class="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+      {meta.title}
+    </h1>
+    <p class="mt-4 text-lg text-neutral-400">
+      {meta.subtitle}
+    </p>
+
+    {meta.audioUrl && (
+      <div class="my-8 rounded-2xl border border-borderline bg-surface p-5">
+        <div class="mb-2 font-mono text-[11px] uppercase tracking-wider text-signal">
+          Podcast-Streitgespräch anhören
+        </div>
+        <audio controls class="h-10 w-full accent-[#FF5E00]">
+          <source src={meta.audioUrl} type="audio/mpeg" />
+        </audio>
+      </div>
+    )}
+
+    <div class="mt-10 space-y-6 text-base leading-relaxed text-neutral-300">
+      {paragraphs.map(p => (
+        <p>{p}</p>
+      ))}
+    </div>
+  </article>
+</BaseLayout>

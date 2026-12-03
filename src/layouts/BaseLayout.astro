@@ -1,0 +1,41 @@
+---
+interface Props {
+  title: string;
+  description?: string;
+}
+const { title, description = "Systemdenken, Organisationslehre & KI ohne Messias-Geschwurbel." } = Astro.props;
+---
+<!doctype html>
+<html lang="de" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title} | Maschinenraum 4.04</title>
+    <meta name="description" content={description} />
+  </head>
+  <body class="bg-obsidian text-[#F5F5F7] antialiased selection:bg-signal selection:text-black">
+    <header class="sticky top-0 z-50 border-b border-borderline bg-obsidian/80 backdrop-blur-xl">
+      <div class="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
+        <a href="/" class="flex items-center gap-2 text-lg font-semibold tracking-tight">
+          <span class="text-white">Maschinenraum</span>
+          <span class="font-mono text-signal">4.04</span>
+        </a>
+        <nav class="flex items-center gap-6 text-xs font-medium text-neutral-400">
+          <a href="/#archiv" class="transition hover:text-white">Logbuch</a>
+          <span class="inline-flex items-center gap-1.5 rounded-full border border-borderline bg-surface px-3 py-1 font-mono text-[11px] text-neutral-300">
+            <span class="h-1.5 w-1.5 rounded-full bg-signal animate-pulse"></span>
+            4x / Woche autonom
+          </span>
+        </nav>
+      </div>
+    </header>
+
+    <main class="mx-auto max-w-5xl px-6 py-12">
+      <slot />
+    </main>
+
+    <footer class="mt-24 border-t border-borderline py-10 text-center text-xs text-neutral-500">
+      <p>www.maschinenraum404.com — Keine Buzzwords. Keine Heilsversprechen. Nur Systemrealität.</p>
+    </footer>
+  </body>
+</html>

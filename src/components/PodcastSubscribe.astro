@@ -1,0 +1,73 @@
+---
+interface Props {
+  spotifyUrl?: string;
+  appleUrl?: string;
+  rssUrl?: string;
+}
+
+const {
+  spotifyUrl = 'https://open.spotify.com/search/Maschinenraum%204.04',
+  appleUrl = 'https://podcasts.apple.com/search?term=Maschinenraum%204.04',
+  rssUrl = 'https://maschinenraum404.com/podcast.xml',
+} = Astro.props;
+---
+
+<div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-borderline/70 pt-3.5">
+  <span class="font-mono text-[11px] uppercase tracking-wider text-neutral-400">
+    Abonnieren:
+  </span>
+
+  <div class="flex flex-wrap items-center gap-2">
+    <a
+      href={spotifyUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="inline-flex items-center gap-1.5 rounded-full border border-borderline bg-surface px-3 py-1.5 text-xs font-medium text-neutral-200 transition hover:border-signal hover:text-white"
+    >
+      <span class="h-2 w-2 rounded-full bg-[#1DB954]"></span>
+      Spotify
+    </a>
+
+    <a
+      href={appleUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="inline-flex items-center gap-1.5 rounded-full border border-borderline bg-surface px-3 py-1.5 text-xs font-medium text-neutral-200 transition hover:border-signal hover:text-white"
+    >
+      <span class="h-2 w-2 rounded-full bg-[#A855F7]"></span>
+      Apple Podcasts
+    </a>
+
+    <button
+      type="button"
+      data-rss-url={rssUrl}
+      class="copy-rss-btn inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-borderline bg-surface px-3 py-1.5 font-mono text-[11px] text-neutral-300 transition hover:border-signal hover:text-signal"
+      title="RSS-Feed-URL für Pocket Casts, Overcast, AntennaPod etc. kopieren"
+    >
+      <span class="copy-rss-label">RSS-Link kopieren</span>
+    </button>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('.copy-rss-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const url = btn.getAttribute('data-rss-url') || 'https://maschinenraum404.com/podcast.xml';
+      const label = btn.querySelector('.copy-rss-label');
+      try {
+        await navigator.clipboard.writeText(url);
+        if (label) {
+          const original = label.textContent;
+          label.textContent = '✓ Kopiert!';
+          btn.classList.add('border-signal', 'text-signal');
+          setTimeout(() => {
+            label.textContent = original;
+            btn.classList.remove('border-signal', 'text-signal');
+          }, 2000);
+        }
+      } catch {
+        window.open(url, '_blank');
+      }
+    });
+  });
+</script>

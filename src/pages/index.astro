@@ -99,6 +99,38 @@ const [latest, ...archive] = articles;
         </div>
       </section>
 
+      <!-- Persönliche Vorstellung -->
+      <section class="mt-12 rounded-3xl border border-borderline bg-surface/60 p-8 sm:p-10">
+        <div class="flex flex-col items-start gap-6 sm:flex-row sm:items-center">
+          <img
+            src="/pascal.jpg"
+            alt="Pascal – Herausgeber von Maschinenraum 4.04"
+            class="h-24 w-24 shrink-0 rounded-2xl border border-borderline object-cover grayscale transition hover:grayscale-0 sm:h-28 sm:w-28"
+          />
+          <div>
+            <div class="font-mono text-xs uppercase tracking-widest text-signal">
+              Wer hinter dem Maschinenraum steckt
+            </div>
+            <h2 class="mt-1 text-xl font-semibold text-white">
+              Pascal — Von der Werkbank in die Systemarchitektur
+            </h2>
+            <p class="mt-3 text-sm leading-relaxed text-neutral-300">
+              Jahrgang 1976, sozialisiert mit dem Geruch von Sägemehl und dem Ladebalken eines C64.
+              Beruflich habe ich in den letzten Jahrzehnten fast jede Perspektive auf komplexe Systeme mitgenommen:
+              angefangen als Möbelschreiner, über den Maschinenraum der Schweizer Finanzmarktinfrastruktur und die
+              Taktung der Uhrenindustrie bis hin zu grossen Telekom-Netzen und der digitalen Transformation im
+              öffentlichen Sektor.
+            </p>
+            <p class="mt-3 text-sm leading-relaxed text-neutral-400">
+              Auf meinen Visitenkarten standen viele wohlklingende Titel – vom <em>Business Process Architect</em> über
+              <em>Head of Process Excellence</em> bis zum <em>Digital Transformation Manager</em>. Übersetzt heisst das:
+              Ich habe unzählige Organisations-Reissbretter, ITIL-Landkarten und agile Frameworks kommen und gehen sehen.
+              <strong>Maschinenraum 4.04</strong> ist mein persönliches Logbuch ohne Konzern-Filter und ohne Berater-Nimbus.
+            </p>
+          </div>
+        </div>
+      </section>
+
       {archive.length > 0 && (
         <section id="archiv" class="mt-16">
           <h2 class="mb-6 font-mono text-xs uppercase tracking-widest text-neutral-400">

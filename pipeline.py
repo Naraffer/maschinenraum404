@@ -52,9 +52,8 @@ data = json.loads(raw_text)
 slug = re.sub(r"[^a-z0-9-]", "", data["slug"].lower())
 today = datetime.utcnow().strftime("%Y-%m-%d")
 
-# Audio über ElevenLabs synthetisieren
-VOICE_FRANK = "pNInz6obpgDQGcFmaJgB"  # Adam (tief, ruhig)
-VOICE_ELENA = "21m00Tcm4TlvDq8ikWAM"  # Rachel (klar, sachlich)
+VOICE_FRANK = "pNInz6obpgDQGcFmaJgB"
+VOICE_ELENA = "21m00Tcm4TlvDq8ikWAM"
 
 audio_segments = []
 print("Synthetisiere Audio-Spuren über ElevenLabs...")
@@ -85,15 +84,16 @@ if audio_segments:
             f.write(seg)
     has_audio = True
 
-# Markdown-Datei mit Frontmatter speichern
 md_path = os.path.join(ARTICLES_DIR, f"{slug}.md")
 tags_yaml = json.dumps(data.get("tags", ["Maschinenraum"]), ensure_ascii=False)
-audio_field = f'/audio/{audio_filename}' if has_audio else ''
+audio_field = f"/audio/{audio_filename}" if has_audio else ""
+safe_title = data["title"].replace('"', '\\"')
+safe_summary = data["summary"].replace('"', '\\"')
 
 md_content = f"""---
-title: "{data['title'].replace('"', '\\"')}"
+title: "{safe_title}"
 date: "{today}"
-summary: "{data['summary'].replace('"', '\\"')}"
+summary: "{safe_summary}"
 tags: {tags_yaml}
 audio: "{audio_field}"
 ---
@@ -106,7 +106,6 @@ with open(md_path, "w", encoding="utf-8") as f:
 
 print(f"Artikel gespeichert: {md_path}")
 
-# Änderungen zurück ins Repository committen
 subprocess.run(["git", "add", ARTICLES_DIR, AUDIO_DIR], check=True)
 subprocess.run(["git", "commit", "-m", f"Auto-Publish: {slug}"], check=True)
 subprocess.run(["git", "push"], check=True)

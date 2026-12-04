@@ -33,7 +33,7 @@ const audioSrc = meta.audio || meta.audioUrl || '';
 const paragraphs = bodyParts.join('---').trim().split('\n\n');
 ---
 
-<BaseLayout title={meta.title} description={summary}>
+<BaseLayout title={meta.title} description={summary} type="article">
   <article class="mx-auto max-w-2xl">
     <a href="/" class="font-mono text-xs text-neutral-400 hover:text-signal">← Zurück zum Maschinenraum</a>
 

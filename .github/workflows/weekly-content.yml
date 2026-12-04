@@ -1,0 +1,26 @@
+name: Maschinenraum 4.04 - Autonomous Editorial Pipeline
+
+on:
+  schedule:
+    - cron: '30 6 * * 1,3,5,0'
+  workflow_dispatch:
+
+jobs:
+  publish-article:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install anthropic requests
+      - name: Generate GenX Article & Dual-Persona Podcast
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+        run: |
+          git config user.name "Maschinenraum Bot 4.04"
+          git config user.email "bot@maschinenraum404.com"
+          python pipeline.py

@@ -1,0 +1,5 @@
+Plaintext
+User-agent: *
+Allow: /
+
+Sitemap: https://maschinenraum404.com/sitemap-index.xml

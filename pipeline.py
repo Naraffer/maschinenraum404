@@ -40,7 +40,7 @@ Das podcast_script soll ein pointiertes 2-3-minütiges Streitgespräch (ca. 10-1
 
 print("Generiere Artikel und Podcast-Skript über Claude...")
 response = client.messages.create(
-    model="claude-3-7-sonnet-latest",
+    model="claude-sonnet-4-6",
     max_tokens=4000,
     messages=[{"role": "user", "content": prompt}]
 )

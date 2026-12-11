@@ -1,6 +1,7 @@
 import os
 import json
 import re
+import time
 import subprocess
 from datetime import datetime
 import anthropic
@@ -24,6 +25,9 @@ Schreibe einen neuen, tiefgründigen Essay über digitale Transformation, System
 Vermeide zwingend diese bereits behandelten Slugs: {existing_titles}.
 Kein 'Digital Native'-Bullshit, keine LinkedIn-Phrasen, keine 'In einer Welt, in der...'-Einleitungen.
 
+WICHTIG FÜR DIE JSON-FORMATIERUNG:
+Verwende im gesamten Text (Titel, Summary, Artikel und Podcast-Dialogen) ausschliesslich typografische deutsche Anführungszeichen („…“) oder einfache Anführungszeichen ('…'), niemals doppelte ASCII-Anführungszeichen (") innerhalb eines Textwerts.
+
 Antworte AUSSCHLIESSLICH mit einem validen JSON-Objekt (ohne Markdown-Codeblock drumherum) mit genau diesen Feldern:
 {{
   "title": "Prägnanter, leicht sarkastischer Titel",
@@ -38,16 +42,37 @@ Antworte AUSSCHLIESSLICH mit einem validen JSON-Objekt (ohne Markdown-Codeblock 
 }}
 Das podcast_script soll ein pointiertes 2-3-minütiges Streitgespräch (ca. 10-12 kurze Wechsel) zwischen Frank und Elena zum Artikel sein."""
 
-print("Generiere Artikel und Podcast-Skript über Claude...")
-response = client.messages.create(
-    model="claude-sonnet-4-6",
-    max_tokens=4000,
-    messages=[{"role": "user", "content": prompt}]
-)
 
-raw_text = response.content[0].text.strip()
-raw_text = re.sub(r"^```json\s*|\s*```$", "", raw_text)
-data = json.loads(raw_text)
+def generate_valid_article(max_retries: int = 3) -> dict:
+    last_error = None
+    for attempt in range(1, max_retries + 1):
+        print(f"Generiere Artikel und Podcast-Skript über Claude (Versuch {attempt}/{max_retries})...")
+        response = client.messages.create(
+            model="claude-sonnet-4-6",
+            max_tokens=4000,
+            messages=[{"role": "user", "content": prompt}]
+        )
+
+        raw_text = response.content[0].text.strip()
+        raw_text = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text)
+
+        # Falls Text vor der ersten '{' oder nach der letzten '}' steht, sauber eingrenzen
+        start_idx = raw_text.find("{")
+        end_idx = raw_text.rfind("}")
+        if start_idx != -1 and end_idx != -1:
+            raw_text = raw_text[start_idx:end_idx + 1]
+
+        try:
+            return json.loads(raw_text, strict=False)
+        except json.JSONDecodeError as e:
+            last_error = e
+            print(f"Warnung: Ungültiges JSON in Versuch {attempt} ({e}). Wiederhole...")
+            time.sleep(2)
+
+    raise RuntimeError(f"Konnte nach {max_retries} Versuchen kein valides JSON von Claude parsen: {last_error}")
+
+
+data = generate_valid_article()
 
 slug = re.sub(r"[^a-z0-9-]", "", data["slug"].lower())
 today = datetime.utcnow().strftime("%Y-%m-%d")

@@ -20,56 +20,105 @@ os.makedirs(AUDIO_DIR, exist_ok=True)
 existing_files = [f for f in os.listdir(ARTICLES_DIR) if f.endswith(".md")]
 existing_titles = ", ".join(existing_files) if existing_files else "Keine bisherigen Artikel"
 
-prompt = f"""Du bist die Redaktion von 'Maschinenraum 4.04' – einem scharfzüngigen, pragmatischen, zynisch-nüchternen Tech- & Organisations-Blog für die Generation X (45–60 Jahre).
-Schreibe einen neuen, tiefgründigen Essay über digitale Transformation, Systemtheorie (Luhmann/Baecker), KI-Hype im Mittelstand oder organisatorische Selbsttäuschung.
+prompt = f"""Du bist die Redaktion von 'Maschinenraum 4.04' – einem scharfzüngigen, pragmatischen, zynisch-nüchternen Tech- & Organisations-Blog aus der Schweiz für den gesamten DACH-Raum (Schweiz, Deutschland, Österreich), Zielgruppe Generation X (45–60 Jahre).
+Schreibe einen neuen, tiefgründigen Essay über digitale Transformation, Systemtheorie (Luhmann/Baecker), KI-Hype in KMU und Konzernen oder organisatorische Selbsttäuschung.
 Vermeide zwingend diese bereits behandelten Slugs: {existing_titles}.
 Kein 'Digital Native'-Bullshit, keine LinkedIn-Phrasen, keine 'In einer Welt, in der...'-Einleitungen.
 
-WICHTIG FÜR DIE JSON-FORMATIERUNG:
-Verwende im gesamten Text (Titel, Summary, Artikel und Podcast-Dialogen) ausschliesslich typografische deutsche Anführungszeichen („…“) oder einfache Anführungszeichen ('…'), niemals doppelte ASCII-Anführungszeichen (") innerhalb eines Textwerts.
+SPRACHE, RECHTSCHREIBUNG & DACH-PERSPEKTIVE:
+- Schreibe konsequent in Schweizer Rechtschreibung mit 'ss' statt 'ß' (verwende niemals das Zeichen 'ß').
+- Schreibe für den gesamten DACH-Raum, nicht aus rein deutscher Perspektive: Vermeide spezifisch bundesdeutsche Institutionen, Rechtsformen oder Gremienbegriffe als alleinigen Standard (schreibe z. B. statt nur 'Aufsichtsrat' oder 'Betriebsrat' eher 'Verwaltungs- oder Aufsichtsrat', 'Leitungsgremium', 'Geschäftsleitung', 'KMU' oder 'Unternehmen im DACH-Raum').
+- Keine aufgesetzten Helvetismen oder Dialektwörter – der Ton bleibt hochdeutsch, trocken, präzise und im gesamten DACH-Raum sofort anschlussfähig.
 
-Antworte AUSSCHLIESSLICH mit einem validen JSON-Objekt (ohne Markdown-Codeblock drumherum) mit genau diesen Feldern:
-{{
-  "title": "Prägnanter, leicht sarkastischer Titel",
-  "slug": "url-freundlicher-slug-ohne-umlaute",
-  "summary": "Zwei trockene, treffende Sätze als Teaser.",
-  "tags": ["Systemtheorie", "KI-Realität"],
-  "article_markdown": "Der vollständige Artikel in Markdown (ca. 700-900 Wörter, klar gegliedert mit ## Zwischenüberschriften).",
-  "podcast_script": [
-    {{"speaker": "Frank", "text": "Skeptischer Senior-Architekt, trocken, direkt."}},
-    {{"speaker": "Elena", "text": "Pragmatische Organisationsentwicklerin, analytisch, kontert scharf."}}
-  ]
-}}
-Das podcast_script soll ein pointiertes 2-3-minütiges Streitgespräch (ca. 10-12 kurze Wechsel) zwischen Frank und Elena zum Artikel sein."""
+Nutze zwingend das Tool 'publish_editorial_package', um den fertigen Artikel und das Podcast-Skript zu übergeben."""
+
+EDITORIAL_TOOL = {
+    "name": "publish_editorial_package",
+    "description": "Speichert den generierten Essay samt Metadaten und Podcast-Streitgespräch.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "title": {
+                "type": "string",
+                "description": "Prägnanter, leicht sarkastischer Titel."
+            },
+            "slug": {
+                "type": "string",
+                "description": "URL-freundlicher Slug in Kleinbuchstaben mit Bindestrichen, ohne Umlaute."
+            },
+            "summary": {
+                "type": "string",
+                "description": "Zwei trockene, treffende Sätze als Teaser."
+            },
+            "tags": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "2 bis 3 passende Themen-Tags, z. B. Systemtheorie, KI-Realität."
+            },
+            "article_markdown": {
+                "type": "string",
+                "description": "Der vollständige Artikel in Markdown (ca. 700-900 Wörter, klar gegliedert mit ## Zwischenüberschriften)."
+            },
+            "podcast_script": {
+                "type": "array",
+                "description": "Ein pointiertes 2-3-minütiges Streitgespräch (ca. 10-12 kurze Wechsel) zwischen Frank und Elena zum Artikel.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "speaker": {
+                            "type": "string",
+                            "enum": ["Frank", "Elena"],
+                            "description": "Frank (skeptischer Senior-Architekt) oder Elena (pragmatische Organisationsentwicklerin)."
+                        },
+                        "text": {
+                            "type": "string",
+                            "description": "Gesprochener Redebeitrag ohne Regieanweisungen."
+                        }
+                    },
+                    "required": ["speaker", "text"]
+                }
+            }
+        },
+        "required": ["title", "slug", "summary", "tags", "article_markdown", "podcast_script"]
+    }
+}
+
+
+def enforce_swiss_ss(obj):
+    if isinstance(obj, str):
+        return obj.replace("ß", "ss").replace("ẞ", "SS")
+    if isinstance(obj, list):
+        return [enforce_swiss_ss(item) for item in obj]
+    if isinstance(obj, dict):
+        return {k: enforce_swiss_ss(v) for k, v in obj.items()}
+    return obj
 
 
 def generate_valid_article(max_retries: int = 3) -> dict:
     last_error = None
     for attempt in range(1, max_retries + 1):
-        print(f"Generiere Artikel und Podcast-Skript über Claude (Versuch {attempt}/{max_retries})...")
-        response = client.messages.create(
-            model="claude-sonnet-4-6",
-            max_tokens=4000,
-            messages=[{"role": "user", "content": prompt}]
-        )
-
-        raw_text = response.content[0].text.strip()
-        raw_text = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text)
-
-        # Falls Text vor der ersten '{' oder nach der letzten '}' steht, sauber eingrenzen
-        start_idx = raw_text.find("{")
-        end_idx = raw_text.rfind("}")
-        if start_idx != -1 and end_idx != -1:
-            raw_text = raw_text[start_idx:end_idx + 1]
-
+        print(f"Generiere Artikel und Podcast-Skript über Claude Tool-Use (Versuch {attempt}/{max_retries})...")
         try:
-            return json.loads(raw_text, strict=False)
-        except json.JSONDecodeError as e:
+            response = client.messages.create(
+                model="claude-sonnet-4-6",
+                max_tokens=4096,
+                tools=[EDITORIAL_TOOL],
+                tool_choice={"type": "tool", "name": "publish_editorial_package"},
+                messages=[{"role": "user", "content": prompt}]
+            )
+
+            for block in response.content:
+                if block.type == "tool_use" and block.name == "publish_editorial_package":
+                    if isinstance(block.input, dict) and "article_markdown" in block.input:
+                        return enforce_swiss_ss(block.input)
+
+            last_error = RuntimeError("Kein vollständiger Tool-Use-Block in der Claude-Antwort gefunden.")
+        except Exception as e:
             last_error = e
-            print(f"Warnung: Ungültiges JSON in Versuch {attempt} ({e}). Wiederhole...")
+            print(f"Warnung in Versuch {attempt}: {e}. Wiederhole...")
             time.sleep(2)
 
-    raise RuntimeError(f"Konnte nach {max_retries} Versuchen kein valides JSON von Claude parsen: {last_error}")
+    raise RuntimeError(f"Konnte nach {max_retries} Versuchen keinen Artikel von Claude erzeugen: {last_error}")
 
 
 data = generate_valid_article()
